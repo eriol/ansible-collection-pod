@@ -46,36 +46,6 @@
         daemon_reload: true
         scope: user
 
-    - name: Check if the old forgejo pod service unit exists
-      ansible.builtin.stat:
-        path: ~/.config/systemd/user/pod-forgejo.service
-      register: forgejo_old_unit
-
-    - name: Migrate from the old generated systemd units to quadlet
-      when: forgejo_old_unit.stat.exists
-      block:
-        - name: Old forgejo pod service must be stopped and disabled
-          ansible.builtin.systemd:
-            name: pod-forgejo
-            state: stopped
-            enabled: false
-            scope: user
-          failed_when: false
-
-        - name: Old forgejo service units must be absent
-          ansible.builtin.file:
-            path: "~/.config/systemd/user/{{ item }}.service"
-            state: absent
-          loop:
-            - pod-forgejo
-            - container-forgejo-db
-            - container-forgejo-app
-
-        - name: Old forgejo pod and its containers must be absent
-          containers.podman.podman_pod:
-            name: forgejo
-            state: absent
-
     - name: Ensure the forgejo pod quadlet exists
       containers.podman.podman_pod:
         name: forgejo
